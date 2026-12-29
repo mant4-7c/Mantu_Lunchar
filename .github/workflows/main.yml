@@ -22,6 +22,13 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Generate Debug Keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Mantu Launcher,OU=Dev,O=Mantu,L=Harihar,S=Karnataka,C=IN"
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
@@ -30,4 +37,3 @@ jobs:
         with:
           name: Mantu-Launcher-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          
