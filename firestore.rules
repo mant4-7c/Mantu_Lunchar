@@ -1,0 +1,269 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.activeLayoutId is string && data.activeLayoutId.size() <= 128 &&
+        data.activeThemeId is string && data.activeThemeId.size() <= 128 &&
+        data.themeMode is string && data.themeMode in ['SYSTEM', 'DARK', 'LIGHT'] &&
+        data.languageCode is string && data.languageCode in ['en', 'kn', 'es', 'fr', 'de', 'ja', 'hi'] &&
+        data.biometricEnabled is bool &&
+        data.mfaEnabled is bool &&
+        (!('mfaPinHash' in data) || (data.mfaPinHash is string && data.mfaPinHash.size() <= 128)) &&
+        data.onboardingCompleted is bool &&
+        data.voiceControlEnabled is bool &&
+        data.cameraGestureEnabled is bool &&
+        data.encryptionKeyFingerprint is string && data.encryptionKeyFingerprint.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLauncherLayout(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.templateKey is string && data.templateKey in ['TREK_COMMAND', 'TREK_DEEP_SPACE', 'OBSIDIAN_MINIMAL', 'ZEN_DAYLIGHT', 'PRO_BLUEPRINT', 'EXECUTIVE_GRID', 'CUSTOM'] &&
+        data.gridColumns is int && data.gridColumns >= 3 && data.gridColumns <= 8 &&
+        data.gridRows is int && data.gridRows >= 4 && data.gridRows <= 12 &&
+        data.wallpaperKey is string && data.wallpaperKey in ['trek_oled', 'obsidian', 'zen', 'blueprint', 'custom'] &&
+        data.iconScale is number && data.iconScale >= 0.6 && data.iconScale <= 1.5 &&
+        data.showLabels is bool &&
+        data.items is list && data.items.size() <= 60 && (data.items.size() == 0 || data.items[0] is map) &&
+        data.gestureMappings is map && data.gestureMappings.size() <= 16 &&
+        data.encryptedPrivateMeta is string && data.encryptedPrivateMeta.size() <= 16384 &&
+        data.deviceOrigin is string && data.deviceOrigin.size() >= 1 && data.deviceOrigin.size() <= 80 &&
+        data.version is int && data.version >= 1 && data.version <= 100000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLauncherThemeConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.accentHex is string && data.accentHex.size() >= 7 && data.accentHex.size() <= 9 &&
+        data.surfaceHex is string && data.surfaceHex.size() >= 7 && data.surfaceHex.size() <= 9 &&
+        data.cornerRadiusDp is int && data.cornerRadiusDp >= 0 && data.cornerRadiusDp <= 32 &&
+        data.glassOpacity is number && data.glassOpacity >= 0.0 && data.glassOpacity <= 1.0 &&
+        data.iconShape is string && data.iconShape in ['SQUIRCLE', 'CIRCLE', 'SHARP', 'ROUNDED'] &&
+        data.fontScale is number && data.fontScale >= 0.8 && data.fontScale <= 1.4 &&
+        data.darkSurface is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstalledPlugin(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.pluginKey is string && data.pluginKey.size() >= 1 && data.pluginKey.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 60 &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 20 &&
+        data.category is string && data.category in ['WIDGET', 'GESTURE', 'THEME_ENGINE', 'TELEMETRY'] &&
+        data.enabled is bool &&
+        data.configJson is string && data.configJson.size() <= 8192 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTelemetryEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.eventType is string && data.eventType in ['APP_LAUNCH', 'GESTURE', 'VOICE_CMD', 'CAMERA_GESTURE', 'SYNC', 'ERROR', 'PERF_FRAME'] &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 600000 &&
+        data.severity is string && data.severity in ['INFO', 'WARN', 'ERROR'] &&
+        data.details is string && data.details.size() <= 1024 &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'activeLayoutId', 'activeThemeId',
+          'themeMode', 'languageCode', 'biometricEnabled', 'mfaEnabled',
+          'onboardingCompleted', 'voiceControlEnabled', 'cameraGestureEnabled',
+          'encryptionKeyFingerprint', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'activeLayoutId', 'activeThemeId',
+          'themeMode', 'languageCode', 'biometricEnabled', 'mfaEnabled', 'mfaPinHash',
+          'onboardingCompleted', 'voiceControlEnabled', 'cameraGestureEnabled',
+          'encryptionKeyFingerprint', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: Update preferences & active pointers
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'activeLayoutId', 'activeThemeId', 'themeMode',
+            'languageCode', 'onboardingCompleted', 'voiceControlEnabled',
+            'cameraGestureEnabled', 'updatedAt'
+          ]) ||
+          // Action: Update security & MFA controls
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'biometricEnabled', 'mfaEnabled', 'mfaPinHash',
+            'encryptionKeyFingerprint', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: Cloud-synced home screen layouts
+      match /layouts/{layoutId} {
+        allow get: if isOwner(userId) && isValidId(layoutId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(layoutId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'templateKey', 'gridColumns', 'gridRows',
+            'wallpaperKey', 'iconScale', 'showLabels', 'items', 'gestureMappings',
+            'encryptedPrivateMeta', 'deviceOrigin', 'version', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'templateKey', 'gridColumns', 'gridRows',
+            'wallpaperKey', 'iconScale', 'showLabels', 'items', 'gestureMappings',
+            'encryptedPrivateMeta', 'deviceOrigin', 'version', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidLauncherLayout(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(layoutId) &&
+          isValidLauncherLayout(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Edit layout grid, tiles, gestures, or encrypted backup metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'templateKey', 'gridColumns', 'gridRows', 'wallpaperKey',
+              'iconScale', 'showLabels', 'items', 'gestureMappings',
+              'encryptedPrivateMeta', 'deviceOrigin', 'version', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(layoutId);
+      }
+
+      // Subcollection: Custom themes
+      match /themes/{themeId} {
+        allow get: if isOwner(userId) && isValidId(themeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(themeId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'accentHex', 'surfaceHex', 'cornerRadiusDp',
+            'glassOpacity', 'iconShape', 'fontScale', 'darkSurface', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'accentHex', 'surfaceHex', 'cornerRadiusDp',
+            'glassOpacity', 'iconShape', 'fontScale', 'darkSurface', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidLauncherThemeConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(themeId) &&
+          isValidLauncherThemeConfig(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Customize theme properties
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'accentHex', 'surfaceHex', 'cornerRadiusDp',
+              'glassOpacity', 'iconShape', 'fontScale', 'darkSurface', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(themeId);
+      }
+
+      // Subcollection: Developer plugins
+      match /plugins/{pluginId} {
+        allow get: if isOwner(userId) && isValidId(pluginId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(pluginId) &&
+          incoming().keys().hasAll([
+            'userId', 'pluginKey', 'name', 'author', 'version',
+            'category', 'enabled', 'configJson', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'pluginKey', 'name', 'author', 'version',
+            'category', 'enabled', 'configJson', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidInstalledPlugin(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(pluginId) &&
+          isValidInstalledPlugin(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().pluginKey == existing().pluginKey &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Toggle or configure plugin
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'version', 'enabled', 'configJson', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(pluginId);
+      }
+
+      // Subcollection: Real-time telemetry & error logs (append-only, owner readable & prunable)
+      match /telemetry/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(eventId) &&
+          incoming().keys().hasAll([
+            'userId', 'eventType', 'label', 'durationMs',
+            'severity', 'details', 'deviceModel', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'eventType', 'label', 'durationMs',
+            'severity', 'details', 'deviceModel', 'createdAt'
+          ]) &&
+          isValidTelemetryEvent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+    }
+  }
+}

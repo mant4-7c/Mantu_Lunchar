@@ -1,0 +1,8 @@
+{
+  "name": "Remix Mantu Launcher",
+  "description": "Minimalist customizable Android home launcher with multi-grid layouts, dynamic widgets, themes, plugins, cloud backups, voice and camera gestures, and real-time analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

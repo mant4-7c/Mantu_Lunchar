@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Synced launcher profile, accessibility preferences, security settings, and active layout/theme pointers.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in launcher profile."
+        },
+        "activeLayoutId": {
+          "type": "string",
+          "description": "Currently selected home screen layout document ID."
+        },
+        "activeThemeId": {
+          "type": "string",
+          "description": "Currently selected theme document ID."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "DARK", "LIGHT"],
+          "description": "Global dark/light appearance mode."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "kn", "es", "fr", "de", "ja", "hi"],
+          "description": "Localized interface language setting."
+        },
+        "biometricEnabled": {
+          "type": "boolean",
+          "description": "Whether BiometricPrompt unlock is enabled for protected settings and cloud vault."
+        },
+        "mfaEnabled": {
+          "type": "boolean",
+          "description": "Whether secondary PIN multi-factor authentication is active."
+        },
+        "mfaPinHash": {
+          "type": "string",
+          "description": "Salted SHA-256 hash of the user's secondary MFA PIN."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the interactive launcher onboarding tutorial was completed."
+        },
+        "voiceControlEnabled": {
+          "type": "boolean",
+          "description": "Whether on-device SpeechRecognizer voice control commands are enabled."
+        },
+        "cameraGestureEnabled": {
+          "type": "boolean",
+          "description": "Whether front-camera hands-free motion gesture detection is enabled."
+        },
+        "encryptionKeyFingerprint": {
+          "type": "string",
+          "description": "Non-secret SHA-256 fingerprint of the local AES-256-GCM encryption key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile sync (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "activeLayoutId",
+        "activeThemeId",
+        "themeMode",
+        "languageCode",
+        "biometricEnabled",
+        "mfaEnabled",
+        "onboardingCompleted",
+        "voiceControlEnabled",
+        "cameraGestureEnabled",
+        "encryptionKeyFingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LauncherLayout": {
+      "title": "LauncherLayout",
+      "description": "Customizable home screen multi-grid layout, dynamic widgets, gesture bindings, and encrypted backup metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "User-defined layout or template name."
+        },
+        "templateKey": {
+          "type": "string",
+          "enum": ["TREK_COMMAND", "TREK_DEEP_SPACE", "OBSIDIAN_MINIMAL", "ZEN_DAYLIGHT", "PRO_BLUEPRINT", "EXECUTIVE_GRID", "CUSTOM"],
+          "description": "Starter template identifier."
+        },
+        "gridColumns": {
+          "type": "integer",
+          "description": "Number of columns in the home grid (3 to 8)."
+        },
+        "gridRows": {
+          "type": "integer",
+          "description": "Number of rows in the home grid (4 to 12)."
+        },
+        "wallpaperKey": {
+          "type": "string",
+          "enum": ["trek_oled", "obsidian", "zen", "blueprint", "custom"],
+          "description": "Bundled architectural wallpaper or custom background key."
+        },
+        "iconScale": {
+          "type": "number",
+          "description": "Scale multiplier for grid icons and tiles (0.6 to 1.5)."
+        },
+        "showLabels": {
+          "type": "boolean",
+          "description": "Whether text labels appear beneath app shortcuts."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 60 canvas tiles (app shortcuts, dynamic widgets, folders, plugin tiles)."
+        },
+        "gestureMappings": {
+          "type": "object",
+          "description": "Map of touch and camera gesture triggers to launcher actions."
+        },
+        "encryptedPrivateMeta": {
+          "type": "string",
+          "description": "AES-256-GCM encrypted metadata blob for private notes and layout vault data."
+        },
+        "deviceOrigin": {
+          "type": "string",
+          "description": "Device model that last synced this layout backup."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonically incremented revision number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "templateKey",
+        "gridColumns",
+        "gridRows",
+        "wallpaperKey",
+        "iconScale",
+        "showLabels",
+        "items",
+        "gestureMappings",
+        "encryptedPrivateMeta",
+        "deviceOrigin",
+        "version",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LauncherThemeConfig": {
+      "title": "LauncherThemeConfig",
+      "description": "Deep Total Launcher-style theme pack specifying accent palette, glassmorphism opacity, corner radii, and icon geometry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Theme display name."
+        },
+        "accentHex": {
+          "type": "string",
+          "description": "Primary accent hex color (#RRGGBB)."
+        },
+        "surfaceHex": {
+          "type": "string",
+          "description": "Card and dock surface hex color (#RRGGBB)."
+        },
+        "cornerRadiusDp": {
+          "type": "integer",
+          "description": "Tile corner radius in dp (0 to 32)."
+        },
+        "glassOpacity": {
+          "type": "number",
+          "description": "Frosted glass card opacity (0.0 to 1.0)."
+        },
+        "iconShape": {
+          "type": "string",
+          "enum": ["SQUIRCLE", "CIRCLE", "SHARP", "ROUNDED"],
+          "description": "Adaptive icon mask shape."
+        },
+        "fontScale": {
+          "type": "number",
+          "description": "Typography scale multiplier (0.8 to 1.4)."
+        },
+        "darkSurface": {
+          "type": "boolean",
+          "description": "Whether the theme targets dark surfaces."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "accentHex",
+        "surfaceHex",
+        "cornerRadiusDp",
+        "glassOpacity",
+        "iconShape",
+        "fontScale",
+        "darkSurface",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InstalledPlugin": {
+      "title": "InstalledPlugin",
+      "description": "Declarative developer plugin registration extending launcher widgets, gestures, theme packs, and telemetry panels.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "pluginKey": {
+          "type": "string",
+          "description": "Reverse-DNS plugin identifier."
+        },
+        "name": {
+          "type": "string",
+          "description": "Plugin display title."
+        },
+        "author": {
+          "type": "string",
+          "description": "Plugin developer or studio name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Semantic version string."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["WIDGET", "GESTURE", "THEME_ENGINE", "TELEMETRY"],
+          "description": "Plugin capability extension point."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this plugin is active on the launcher."
+        },
+        "configJson": {
+          "type": "string",
+          "description": "Declarative JSON configuration payload for the sandboxed plugin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of installation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "userId",
+        "pluginKey",
+        "name",
+        "author",
+        "version",
+        "category",
+        "enabled",
+        "configJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TelemetryEvent": {
+      "title": "TelemetryEvent",
+      "description": "Real-time launcher performance metrics, interaction analytics, and structured error logs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["APP_LAUNCH", "GESTURE", "VOICE_CMD", "CAMERA_GESTURE", "SYNC", "ERROR", "PERF_FRAME"],
+          "description": "Category of telemetry or error log entry."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short action or error label."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Execution or frame latency in milliseconds."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "WARN", "ERROR"],
+          "description": "Diagnostic severity level."
+        },
+        "details": {
+          "type": "string",
+          "description": "Sanitized diagnostic metadata or error context."
+        },
+        "deviceModel": {
+          "type": "string",
+          "description": "Android device model name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when event was recorded."
+        }
+      },
+      "required": [
+        "userId",
+        "eventType",
+        "label",
+        "durationMs",
+        "severity",
+        "details",
+        "deviceModel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user launcher preferences, security settings, and active configuration pointers."
+    },
+    "/users/{userId}/layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/LauncherLayout" },
+      "description": "Cloud-synced custom home screen layouts and template backups."
+    },
+    "/users/{userId}/themes/{themeId}": {
+      "schema": { "$ref": "#/entities/LauncherThemeConfig" },
+      "description": "Cloud-synced custom themes and visual packs."
+    },
+    "/users/{userId}/plugins/{pluginId}": {
+      "schema": { "$ref": "#/entities/InstalledPlugin" },
+      "description": "User's installed and configured declarative developer plugins."
+    },
+    "/users/{userId}/telemetry/{eventId}": {
+      "schema": { "$ref": "#/entities/TelemetryEvent" },
+      "description": "Real-time user performance metrics and structured error logs."
+    }
+  }
+}

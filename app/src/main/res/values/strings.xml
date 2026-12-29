@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Mantu Launcher</string>
+    <string name="accessibility_service_description">Enables Mantu AI Smart Screen Clicks, UI text extraction, and Smart Screen Scrolling (including Reels/Shorts auto-scroll) when you explicitly grant permission.</string>
+</resources>
